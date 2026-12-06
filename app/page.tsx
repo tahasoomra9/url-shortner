@@ -6,30 +6,71 @@ export default function Home() {
   const [originalUrl, setOriginalUrl] = useState("");
   const [submittedUrl, setSubmittedUrl] = useState("");
   const [shortenedUrl, setShortenedUrl] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   async function shortenUrl() {
+    const trimmedUrl = originalUrl.trim();
 
+    if (!trimmedUrl) {
+      setErrorMessage("Enter a URL to shorten.");
+      return;
+    }
 
-    const response = await fetch("/api/links", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({ url: originalUrl }),
-});
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(trimmedUrl);
+    } catch {
+      setErrorMessage("Enter a valid URL starting with http:// or https://.");
+      return;
+    }
 
-console.log("Fetch successfull: ", originalUrl)
+    if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+      setErrorMessage("Only http:// and https:// URLs can be shortened.");
+      return;
+    }
 
-const data = await response.json();
-console.log("ShortCode: ", data);
-setShortenedUrl(data.short_url);
+    setErrorMessage("");
+    setSubmittedUrl(trimmedUrl);
+    setShortenedUrl("");
 
+    try {
+      const response = await fetch("/api/links", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ url: trimmedUrl }),
+      });
 
+      const data: unknown = await response.json();
+
+      if (!response.ok) {
+        const serverError =
+          typeof data === "object" &&
+          data !== null &&
+          "error" in data &&
+          typeof data.error === "string"
+            ? data.error
+            : "Unable to shorten this URL. Please try again.";
+        setErrorMessage(serverError);
+        return;
+      }
+
+      if (
+        typeof data !== "object" ||
+        data === null ||
+        !("short_url" in data) ||
+        typeof data.short_url !== "string"
+      ) {
+        setErrorMessage("The server returned an invalid shortened URL.");
+        return;
+      }
+
+      setShortenedUrl(data.short_url);
+    } catch {
+      setErrorMessage("Unable to reach the server. Check your connection and try again.");
+    }
   }
-
-  const saveSubmittedUrl = () => {
-    setSubmittedUrl(originalUrl);
-  };
 
   return (
     <main className="min-h-screen bg-[#080808] flex items-center justify-center px-5 text-white">
@@ -54,17 +95,15 @@ setShortenedUrl(data.short_url);
               type="text"
               placeholder="https://example.com/your-long-url..."
               value={originalUrl}
-              onChange={(event) => setOriginalUrl(event.target.value)}
+              onChange={(event) => {
+                setOriginalUrl(event.target.value);
+                setErrorMessage("");
+              }}
               className="min-w-0 flex-1 rounded-xl border border-white/[0.06] bg-[#181818] px-4 py-4 text-sm text-white placeholder:text-gray-600 outline-none transition focus:border-white/30 focus:bg-[#1c1c1c]"
             />
 
             <button
-              onClick={() => {
-                saveSubmittedUrl();
-                shortenUrl();
-              }}
-              
-              //onClick={saveSubmittedUrl}
+              onClick={shortenUrl}
               className="cursor-pointer rounded-xl bg-white px-7 py-4 text-sm font-semibold text-black transition hover:bg-gray-200 active:scale-[0.98]"
             >
               Shorten URL <span className="ml-1">→</span>
@@ -74,6 +113,11 @@ setShortenedUrl(data.short_url);
           <p className="mt-3 px-1 text-xs text-gray-600">
             Paste your original URL to get started.
           </p>
+          {errorMessage && (
+            <p className="mt-3 px-1 text-xs text-red-400" role="alert">
+              {errorMessage}
+            </p>
+          )}
         </div>
 
         {/* Results */}
