@@ -5,6 +5,27 @@ import { useState } from "react";
 export default function Home() {
   const [originalUrlInput, SetOriginalUrlInput] = useState("");
   const [originalUrlResult, SetOriginalUrlResult] = useState("");
+  const [shortUrl, setShortUrl] = useState("");
+
+  async function handleShortenUrl() {
+
+
+    const response = await fetch("/api/links", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ url: originalUrlInput }),
+});
+
+console.log("Fetch successfull: ", originalUrlInput)
+
+const short_Url = await response.json();
+console.log("ShortCode: ", short_Url);
+setShortUrl(short_Url.short_url);
+
+
+  }
 
   const handleClick = () => {
     SetOriginalUrlResult(originalUrlInput);
@@ -38,7 +59,12 @@ export default function Home() {
             />
 
             <button
-              onClick={handleClick}
+              onClick={() => {
+                handleClick();
+                handleShortenUrl();
+              }}
+              
+              //onClick={handleClick}
               className="cursor-pointer rounded-xl bg-white px-7 py-4 text-sm font-semibold text-black transition hover:bg-gray-200 active:scale-[0.98]"
             >
               Shorten URL <span className="ml-1">→</span>
@@ -83,7 +109,7 @@ export default function Home() {
             </div>
 
             <p className="text-sm text-gray-600">
-              Your shortened URL will appear here
+              {shortUrl}
             </p>
           </div>
 
