@@ -3,11 +3,11 @@
 import { useState } from "react";
 
 export default function Home() {
-  const [originalUrlInput, SetOriginalUrlInput] = useState("");
-  const [originalUrlResult, SetOriginalUrlResult] = useState("");
-  const [shortUrl, setShortUrl] = useState("");
+  const [originalUrl, setOriginalUrl] = useState("");
+  const [submittedUrl, setSubmittedUrl] = useState("");
+  const [shortenedUrl, setShortenedUrl] = useState("");
 
-  async function handleShortenUrl() {
+  async function shortenUrl() {
 
 
     const response = await fetch("/api/links", {
@@ -15,20 +15,20 @@ export default function Home() {
   headers: {
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ url: originalUrlInput }),
+  body: JSON.stringify({ url: originalUrl }),
 });
 
-console.log("Fetch successfull: ", originalUrlInput)
+console.log("Fetch successfull: ", originalUrl)
 
-const short_Url = await response.json();
-console.log("ShortCode: ", short_Url);
-setShortUrl(short_Url.short_url);
+const data = await response.json();
+console.log("ShortCode: ", data);
+setShortenedUrl(data.short_url);
 
 
   }
 
-  const handleClick = () => {
-    SetOriginalUrlResult(originalUrlInput);
+  const saveSubmittedUrl = () => {
+    setSubmittedUrl(originalUrl);
   };
 
   return (
@@ -53,18 +53,18 @@ setShortUrl(short_Url.short_url);
             <input
               type="text"
               placeholder="https://example.com/your-long-url..."
-              value={originalUrlInput}
-              onChange={(e) => SetOriginalUrlInput(e.target.value)}
+              value={originalUrl}
+              onChange={(event) => setOriginalUrl(event.target.value)}
               className="min-w-0 flex-1 rounded-xl border border-white/[0.06] bg-[#181818] px-4 py-4 text-sm text-white placeholder:text-gray-600 outline-none transition focus:border-white/30 focus:bg-[#1c1c1c]"
             />
 
             <button
               onClick={() => {
-                handleClick();
-                handleShortenUrl();
+                saveSubmittedUrl();
+                shortenUrl();
               }}
               
-              //onClick={handleClick}
+              //onClick={saveSubmittedUrl}
               className="cursor-pointer rounded-xl bg-white px-7 py-4 text-sm font-semibold text-black transition hover:bg-gray-200 active:scale-[0.98]"
             >
               Shorten URL <span className="ml-1">→</span>
@@ -92,7 +92,7 @@ setShortUrl(short_Url.short_url);
             </div>
 
             <p className="text-sm leading-relaxed break-all text-gray-300">
-              {originalUrlResult || "Your original URL will appear here"}
+              {submittedUrl || "Your original URL will appear here"}
             </p>
           </div>
 
@@ -109,7 +109,18 @@ setShortUrl(short_Url.short_url);
             </div>
 
             <p className="text-sm text-gray-600">
-              {shortUrl}
+              {shortenedUrl ? (
+                <a
+                  href={shortenedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-emerald-400 hover:text-emerald-300"
+                >
+                  {shortenedUrl}
+                </a>
+              ) : (
+                "Your Shorten links will appear here"
+              )}
             </p>
           </div>
 
