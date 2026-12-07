@@ -7,6 +7,7 @@ export default function Home() {
   const [submittedUrl, setSubmittedUrl] = useState("");
   const [shortenedUrl, setShortenedUrl] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   async function shortenUrl() {
     const trimmedUrl = originalUrl.trim();
@@ -32,6 +33,7 @@ export default function Home() {
     setErrorMessage("");
     setSubmittedUrl(trimmedUrl);
     setShortenedUrl("");
+    setIsLoading(true);
 
     try {
       const response = await fetch("/api/links", {
@@ -67,6 +69,7 @@ export default function Home() {
       }
 
       setShortenedUrl(data.short_url);
+      setIsLoading(false);
     } catch {
       setErrorMessage("Unable to reach the server. Check your connection and try again.");
     }
@@ -104,9 +107,11 @@ export default function Home() {
 
             <button
               onClick={shortenUrl}
+              disabled= {isLoading}
               className="cursor-pointer rounded-xl bg-white px-7 py-4 text-sm font-semibold text-black transition hover:bg-gray-200 active:scale-[0.98]"
             >
-              Shorten URL <span className="ml-1">→</span>
+
+              {isLoading ? "Shortening ... " : "Shorten Url" } <span className="ml-1">→</span>
             </button>
           </div>
 
