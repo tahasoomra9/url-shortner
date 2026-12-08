@@ -1,30 +1,41 @@
-import Database from "better-sqlite3";
-import path from "path";
+import { createClient } from "@supabase/supabase-js";
 
-const dbPath = path.join(process.cwd(), "database", "urls.db");
+function getSupabaseClient() {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
 
-const db = new Database(dbPath);
-
-export default db;
-
-//Store in a map that will consist of strings
-const store = new Map<string, string>();
-
-//Save Url that will save the code and URL
-export function saveUrl(code: string, url: string) :void {
-    const statement = db.prepare(
-        "INSERT INTO urls (short_code, original_url) VALUES (?, ?)"
+  if (!supabaseUrl || !supabaseSecretKey) {
+    throw new Error(
+      "Missing SUPABASE_URL or SUPABASE_SECRET_KEY environment variable"
     );
-    statement.run(code, url)
+  }
+
+  return createClient(supabaseUrl, supabaseSecretKey);
 }
 
-//get the shortened URL
-export function getUrl(code: string): string | undefined {
-    const statement = db.prepare(
-        "SELECT original_url FROM urls WHERE short_code = ?"
-    );
-     const result = statement.get(code) as
-        { original_url: string } | undefined;
+export async function saveUrl(code: string, url: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.from("urls").insert({
+    short_code: code,
+    original_code: url,
+  });
 
-    return result?.original_url;
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function getUrl(code: string): Promise<string | undefined> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase
+    .from("urls")
+    .select("original_code")
+    .eq("short_code", code)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data?.original_code ?? undefined;
 }

@@ -1,7 +1,6 @@
-CREATE TABLE urls 
-(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    short_code TEXT NOT NULL UNIQUE,
-    original_url TEXT NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS public.urls (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    short_code text NOT NULL UNIQUE,
+    original_code text NOT NULL,
+    created_at timestamptz DEFAULT now()
 );

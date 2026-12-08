@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { getUrl } from "@/lib/database";
 
 export async function GET(
@@ -8,7 +7,13 @@ export async function GET(
 
 {
      const { shortCode } = await params;
-     const originalUrl = await getUrl(shortCode);
+     let originalUrl: string | undefined;
+     try {
+         originalUrl = await getUrl(shortCode);
+     } catch (error) {
+         console.error("Failed to retrieve shortened URL:", error);
+         return new Response("Unable to retrieve this link", { status: 500 });
+     }
      if (!originalUrl) 
         {
             return new Response("Link not found: ", {status: 404});
